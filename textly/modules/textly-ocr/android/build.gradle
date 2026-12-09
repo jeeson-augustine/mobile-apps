@@ -1,0 +1,26 @@
+// Textly on-device OCR for Android (Google ML Kit Text Recognition v2, bundled models).
+// Created by Jeeson Augustine · co-authored with Claude (Anthropic).
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'ch.jeesonaugustine.textly'
+version = '1.0.0'
+
+android {
+  namespace "ch.jeesonaugustine.textly.ocr"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // Bundled models: work offline from the first launch, no Google Play services download.
+  implementation 'com.google.mlkit:text-recognition:16.0.1'
+  implementation 'com.google.mlkit:text-recognition-chinese:16.0.1'
+  implementation 'com.google.mlkit:text-recognition-devanagari:16.0.1'
+  implementation 'com.google.mlkit:text-recognition-japanese:16.0.1'
+  implementation 'com.google.mlkit:text-recognition-korean:16.0.1'
+}

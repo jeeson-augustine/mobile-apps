@@ -1,0 +1,10 @@
+{
+  "name": "textly-ocr",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.ts",
+  "description": "On-device OCR for Textly: Apple Vision on iOS, Google ML Kit on Android.",
+  "author": "Jeeson Augustine",
+  "contributors": ["Claude (Anthropic) <noreply@anthropic.com>"],
+  "license": "UNLICENSED"
+}
