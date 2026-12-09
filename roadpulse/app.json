@@ -1,0 +1,81 @@
+{
+  "expo": {
+    "name": "RoadPulse",
+    "slug": "roadpulse",
+    "scheme": "roadpulse",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0F172A"
+    },
+    "ios": {
+      "bundleIdentifier": "ch.jeesonaugustine.roadpulse",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "LSApplicationQueriesSchemes": ["comgooglemaps", "mailto"]
+      }
+    },
+    "android": {
+      "package": "ch.jeesonaugustine.roadpulse",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#0F172A",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "RoadPulse uses the camera so you can photograph road damage such as potholes.",
+          "photosPermission": "RoadPulse lets you pick an existing photo of road damage. Its GPS position is used to find the responsible road authority.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "RoadPulse uses your position when you take a photo, to find which road authority is responsible for that spot.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "RoadPulse reads the location stored in photos you pick.",
+          "savePhotosPermission": "RoadPulse saves the damage photo to your library so you can attach it to an authority's online form.",
+          "isAccessMediaLocationEnabled": true,
+          "granularPermissions": ["photo"]
+        }
+      ],
+      "expo-mail-composer",
+      "expo-web-browser",
+      "expo-sharing"
+    ],
+    "extra": {
+      "createdBy": "Jeeson Augustine"
+    }
+  }
+}
