@@ -14,12 +14,17 @@ The app shows the sources so the user can check them, and treats the answer as u
 
 Created by Jeeson Augustine · co-authored with Claude (Anthropic).
 
+## Optional
+
+RoadPulse does **not** need this service. Without it the app still works worldwide, with no key:
+OpenStreetMap and Wikidata, national platforms such as FixMyStreet, and an on-device scan of the
+town's official website for its reporting page and email. This service adds Claude's reasoning
+about which body owns the road, which helps most for regional and national roads.
+
 ## Why a server?
 
 The Claude API key must stay secret, so it cannot live inside the app. This service holds the key
-and the app calls it. Without it, RoadPulse still works worldwide with free open data
-(OpenStreetMap for the road and town, Wikidata for the town hall's website and email, national
-reporting platforms such as FixMyStreet, and a web search link), just less precisely.
+and the app calls it.
 
 ## Deploy to Cloudflare Workers (free plan is enough)
 

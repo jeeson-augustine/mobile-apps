@@ -34,21 +34,29 @@ No account, no backend, no tracking. Photos and positions stay on the phone unti
 
 ## Worldwide
 
-RoadPulse works in any town or city, in three layers:
+RoadPulse works in any town or city. **No API key or server is needed**; layers 1 to 3 run on the
+phone with free, open sources:
 
-1. **Free open data, built in.** OpenStreetMap gives the street, road class/number, town, region
-   and country. Wikidata gives the town hall's official website, email and phone. Motorways are
-   treated as national, main roads as regional, other streets as local; the user can correct it.
+1. **Open map data.** OpenStreetMap gives the street, road class/number, town, region and country.
+   Wikidata gives the town hall's official website, email and phone. Motorways are treated as
+   national, main roads as regional, other streets as local; the user can correct it in one tap.
 2. **National reporting platforms** that route reports to the right council by themselves:
    FixMyStreet (UK), FixaMinGata (Sweden), Popravi.to (Croatia), Snap Send Solve (Australia, New
    Zealand). See [`src/config/platforms.ts`](src/config/platforms.ts).
-3. **Online authority search** with Claude and web search, via the small
-   [`finder/`](finder/) service: it finds the body that maintains the road and its official form,
-   email or app, with sources. The app runs it automatically wherever the checked directory has no
-   answer, and the user can re-run it. It needs your Claude API key on a server (setup in
-   [finder/README.md](finder/README.md)); without it, layers 1 and 2 plus a web search link still work.
+3. **Website scan on the phone.** The app reads the town's official website (home page plus up to
+   six promising pages) and picks out "report a problem / pothole / Schaden melden / signaler /
+   segnalazioni / melding…" pages, roads pages, the contact page and official email addresses, in
+   about a dozen languages. It ignores look-alikes such as "report a problem with our website".
+   Tested on real council sites (Camden, London: finds "Report a street problem"; Lausanne: finds the
+   public-information mailbox). Code: [`src/services/siteScan.ts`](src/services/siteScan.ts).
+4. **Optional: online authority search with Claude.** For the best answers, deploy the small
+   [`finder/`](finder/) service with your own Claude API key: Claude searches the web for the body
+   that maintains that exact road and its official form or email, with sources. If you never deploy
+   it, the app simply skips this step.
 
 Reports abroad are written in English and ask the authority to forward them if the road isn't theirs.
+Nothing goes to a RoadPulse server: the phone only talks to the open-data services above and the
+town's own website.
 
 ## Verified contacts in Switzerland (December 2026)
 
@@ -69,7 +77,8 @@ src/ReportFlow.tsx           the single-screen report flow (home → review → 
 src/config/authorities.ts    verified authority contacts
 src/config/credits.ts        app name and credits
 src/services/geo.ts          swisstopo, OpenStreetMap and Wikidata lookups
-src/services/finder.ts       client for the online authority search
+src/services/siteScan.ts     on-device scan of the town's website for report pages and emails
+src/services/finder.ts       client for the optional online authority search
 src/config/platforms.ts      national reporting platforms (FixMyStreet etc.)
 src/services/resolveAuthority.ts   which authority is responsible (pure, unit-tested)
 src/services/recognition.ts  ML Kit on-device labeling + damage-type suggestion
@@ -78,7 +87,7 @@ src/services/reportText.ts   bilingual report text
 src/services/send.ts         email, web form, Google Maps hand-off
 src/__tests__/               Jest tests
 docs/                        store submission, ML notes, privacy policy
-finder/                      online authority search service (Claude + web search, Cloudflare Worker)
+finder/                      optional online authority search (Claude + web search, Cloudflare Worker)
 ```
 
 ## Run it

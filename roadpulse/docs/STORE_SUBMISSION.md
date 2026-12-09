@@ -11,7 +11,7 @@ so only you can do it. Steps in order; figures checked December 2026.
 | [Google Play Console](https://play.google.com/console/signup) | USD 25 once | Personal account needs government ID verification. **New personal accounts must run a closed test with at least 12 testers for 14 days** before production. |
 | [Expo / EAS](https://expo.dev/signup) | Free tier is enough | Builds and signs the apps in the cloud, so you need no Mac for iOS. |
 | [Google Cloud](https://console.cloud.google.com/) | Free within quota | Only for the Android in-app map key (Maps SDK for Android). |
-| [Claude Console](https://platform.claude.com/) + [Cloudflare](https://dash.cloudflare.com/sign-up) | Pay per use (a few cents per lookup); Cloudflare free plan | For the worldwide online authority search (`finder/`). |
+| [Claude Console](https://platform.claude.com/) + [Cloudflare](https://dash.cloudflare.com/sign-up) | Pay per use (a few cents per lookup); Cloudflare free plan | Optional: only for the Claude online authority search (`finder/`). |
 
 ## 2. Before the first build
 
@@ -26,7 +26,7 @@ so only you can do it. Steps in order; figures checked December 2026.
    ```bash
    npx eas-cli@latest env:create --name GOOGLE_MAPS_ANDROID_API_KEY --value <key> --environment production --visibility sensitive
    ```
-4. **Online authority search (recommended for worldwide use).** Deploy `finder/` and set
+4. **Optional: online authority search with Claude.** The app works worldwide without it. Deploy `finder/` and set
    `EXPO_PUBLIC_FINDER_URL` / `EXPO_PUBLIC_FINDER_TOKEN` as EAS environment variables
    (steps in [finder/README.md](../finder/README.md)). Needs a Claude API account with billing.
 5. **Privacy policy URL.** Both stores need one. Publish `docs/PRIVACY.md`, e.g. as a GitHub Pages

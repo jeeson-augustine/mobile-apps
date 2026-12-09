@@ -17,6 +17,8 @@ what the app does with your data.
     canton and whether it is a national road;
   - OpenStreetMap Nominatim (`nominatim.openstreetmap.org`), to find the street, town and country;
   - Wikidata (`wikidata.org`), to find the town hall's official website and email;
+  - the town's own official website, which the app reads like a browser would, to find its
+    reporting page and contact email (nothing is sent to it except normal page requests);
   - if the app's online authority search is enabled: the RoadPulse finder service, which passes the
     position, street and town (no photo, no personal data) to Anthropic's Claude API with web search
     to find the responsible authority. Anthropic processes it under its commercial terms.

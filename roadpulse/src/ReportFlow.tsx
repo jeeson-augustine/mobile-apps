@@ -12,6 +12,7 @@ import { decideAuthority, LocationFacts, ReportChannel, RoadOwner } from './serv
 import { placeLabel, ReportDraft } from './services/reportText';
 import { openInGoogleMaps, openSearch, openWebForm, sendEmail } from './services/send';
 import { finderAvailable, findAuthorityOnline } from './services/finder';
+import { scanOfficialSite } from './services/siteScan';
 
 type Stage = 'home' | 'working' | 'review' | 'done';
 
@@ -44,6 +45,7 @@ export default function ReportFlow() {
   const [busy, setBusy] = useState(false);
   const [doneMessage, setDoneMessage] = useState('');
   const [searching, setSearching] = useState(false);
+  const [scanning, setScanning] = useState(false);
 
   const resolved = facts ? decideAuthority(facts) : null;
 
@@ -52,11 +54,25 @@ export default function ReportFlow() {
     const f = await gatherLocationFacts(lat, lng);
     const withOverride = { ...f, ownerOverride: override };
     setFacts(withOverride);
-    if (finderAvailable() && !decideAuthority(withOverride).verified) {
-      // Not in the checked directory: look the authority up online in the background.
-      searchOnline(withOverride);
+    if (!decideAuthority(withOverride).verified) {
+      // Not in the checked directory: look further in the background.
+      // 1) free, on the phone: scan the town's official website; 2) optional: Claude web search.
+      if (f.officialWebsite) scanSite(withOverride, f.officialWebsite);
+      if (finderAvailable()) searchOnline(withOverride);
     }
   }, []);
+
+  async function scanSite(base: LocationFacts, site: string) {
+    setScanning(true);
+    try {
+      const siteScan = await scanOfficialSite(site);
+      setFacts((cur) => (cur && cur.lat === base.lat && cur.lng === base.lng ? { ...cur, siteScan } : cur));
+    } catch {
+      // The website could not be read; the other channels still work.
+    } finally {
+      setScanning(false);
+    }
+  }
 
   async function searchOnline(base: LocationFacts & { warnings: string[] }) {
     setSearching(true);
@@ -261,6 +277,13 @@ export default function ReportFlow() {
                 />
               ))}
             </View>
+            {scanning && <Text style={[text.muted, { marginTop: 8 }]}>Reading the town’s official website for a reporting page…</Text>}
+            {facts.siteScan && !scanning && (
+              <Text style={[text.muted, { marginTop: 8 }]}>
+                Checked {facts.siteScan.pagesScanned} pages of {facts.siteScan.site.replace(/^https:\/\/(www\.)?/, '').split('/')[0]}
+                {facts.siteScan.reportLinks.length || facts.siteScan.emails.length ? ' and added what it offers below.' : ': no reporting page found.'}
+              </Text>
+            )}
             {resolved.sources.length > 0 && (
               <Text style={[text.muted, { marginTop: 8 }]}>
                 Sources:{' '}

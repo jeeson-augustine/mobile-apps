@@ -10,6 +10,7 @@ import {
 } from '../config/authorities';
 import { PLATFORMS_BY_COUNTRY } from '../config/platforms';
 import type { FinderResult } from './finder';
+import type { SiteScanResult } from './siteScan';
 
 /** Everything we know about the spot where the photo was taken. */
 export interface LocationFacts {
@@ -36,6 +37,8 @@ export interface LocationFacts {
   officialWebsite?: string;
   officialEmail?: string;
   officialPhone?: string;
+  /** What the on-device scan of the official website found (no API key needed). */
+  siteScan?: SiteScanResult;
   /** Result of the online authority search (Claude + web search), when it has run. */
   online?: FinderResult;
   /** Set when the user corrects the automatic guess. */
@@ -104,9 +107,20 @@ function buildChannels(a: AuthorityContact, f: LocationFacts, opts: { useLocalCo
     add({ kind: 'platform', label: `Report via ${platform.name}`, target: fillFormUrl(platform.url, f.lat, f.lng) });
   }
 
+  const scan = opts.useLocalContacts ? f.siteScan : undefined;
+  if (scan) {
+    const host = hostOf(scan.site) ?? 'their website';
+    const report = scan.reportLinks[0];
+    if (report) add({ kind: 'webform', label: `${report.text || 'Report a problem'} (${host})`, target: report.url });
+    const email = scan.emails[0];
+    if (email) add({ kind: 'email', label: `Email ${email.email}`, target: email.email });
+  }
+
   if (opts.useLocalContacts) {
     if (f.officialEmail) add({ kind: 'email', label: `Email ${f.officialEmail} (town hall)`, target: f.officialEmail });
-    if (f.officialWebsite) add({ kind: 'website', label: `Open ${hostOf(f.officialWebsite) ?? 'the official website'}`, target: f.officialWebsite });
+    const page = scan?.roadPages[0] ?? scan?.contactPage;
+    if (page) add({ kind: 'website', label: `Open “${page.text || 'roads page'}” on ${hostOf(page.url) ?? 'their site'}`, target: page.url });
+    else if (f.officialWebsite) add({ kind: 'website', label: `Open ${hostOf(f.officialWebsite) ?? 'the official website'}`, target: f.officialWebsite });
   }
 
   const host = opts.useLocalContacts && f.officialWebsite ? hostOf(f.officialWebsite) : undefined;

@@ -102,6 +102,24 @@ describe('decideAuthority worldwide', () => {
     expect(r.sources).toEqual(['https://example.org/source']);
   });
 
+  it('uses what the website scan found, without any API key', () => {
+    const r = decideAuthority({
+      lat: 51.535, lng: -0.142, countryCode: 'gb', municipality: 'Camden', roadClass: 'residential', officialWebsite: 'https://www.camden.gov.uk/',
+      siteScan: {
+        site: 'https://www.camden.gov.uk/',
+        reportLinks: [{ url: 'https://www.camden.gov.uk/report-street-issue', text: 'Report a street problem', score: 39 }],
+        roadPages: [],
+        contactPage: { url: 'https://www.camden.gov.uk/contact-camden', text: 'Contact Camden', score: 1 },
+        emails: [{ email: 'highways@camden.gov.uk', score: 9 }],
+        pagesScanned: 5,
+      },
+    });
+    expect(r.channels.map((c) => c.kind)).toEqual(['platform', 'webform', 'email', 'website', 'search']);
+    expect(r.channels[1].target).toBe('https://www.camden.gov.uk/report-street-issue');
+    expect(r.channels[1].label).toBe('Report a street problem (camden.gov.uk)');
+    expect(r.channels[3].target).toBe('https://www.camden.gov.uk/contact-camden');
+  });
+
   it('falls back to a web search when nothing is known', () => {
     const r = decideAuthority({ lat: -1.29, lng: 36.82, countryCode: 'ke' });
     expect(r.owner).toBe('unknown');
