@@ -15,15 +15,19 @@ what the app does with your data.
 - **The position of the photo** (latitude/longitude, no photo, no personal data) is sent to:
   - swisstopo / the Swiss Confederation's geodata API (`api3.geo.admin.ch`), to find the municipality,
     canton and whether it is a national road;
-  - OpenStreetMap Nominatim (`nominatim.openstreetmap.org`), to find the street name.
+  - OpenStreetMap Nominatim (`nominatim.openstreetmap.org`), to find the street, town and country;
+  - Wikidata (`wikidata.org`), to find the town hall's official website and email;
+  - if the app's online authority search is enabled: the RoadPulse finder service, which passes the
+    position, street and town (no photo, no personal data) to Anthropic's Claude API with web search
+    to find the responsible authority. Anthropic processes it under its commercial terms.
 - **Your report** (photo, text, position, and your name if you add it) goes only to the authority
   you choose, and only when you press Send in your mail app or submit their online form.
 - If you choose **Google Maps**, the position opens in Google Maps, under Google's own privacy policy.
 
 ## What we do not do
 
-RoadPulse has no account, no server of its own, no analytics, no advertising and no tracking.
-We do not collect, store or sell any data.
+RoadPulse has no account, no analytics, no advertising and no tracking.
+The finder service keeps a short-lived cache of authority answers per area (no personal data) to save cost. We do not collect, store or sell any personal data.
 
 ## Contact
 

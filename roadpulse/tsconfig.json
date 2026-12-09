@@ -2,6 +2,13 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
-    "types": ["jest", "node"]
-  }
+    "types": [
+      "jest",
+      "node"
+    ]
+  },
+  "exclude": [
+    "finder",
+    "node_modules"
+  ]
 }

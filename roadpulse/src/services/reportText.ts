@@ -35,11 +35,44 @@ export function placeLabel(f: LocationFacts): string {
 
 export function buildSubject(d: ReportDraft): string {
   const type = DAMAGE_TYPES.find((t) => t.id === d.damage)!;
+  if (!GERMAN_SPEAKING.has((d.facts.countryCode ?? 'ch').toLowerCase())) return `Road damage report: ${type.en} – ${placeLabel(d.facts)}`;
   return `Strassenschaden / Road damage: ${type.de} – ${placeLabel(d.facts)}`;
 }
 
-/** Bilingual (German first, English below) plain-text report. */
+const GERMAN_SPEAKING = new Set(['ch', 'de', 'at', 'li']);
+
+function englishBody(d: ReportDraft): string {
+  const { lat, lng } = d.facts;
+  const type = DAMAGE_TYPES.find((t) => t.id === d.damage)!;
+  const acc = d.accuracyM ? ` (±${Math.round(d.accuracyM)} m)` : '';
+  const note = d.note.trim();
+  const name = d.reporterName?.trim();
+  return [
+    'Hello,',
+    '',
+    `I would like to report road damage: ${type.en}.`,
+    '',
+    `Location: ${placeLabel(d.facts)}`,
+    `Road: ${d.facts.roadRef ?? d.facts.road ?? '–'}`,
+    `Coordinates (WGS84): ${lat.toFixed(6)}, ${lng.toFixed(6)}${acc}`,
+    `Google Maps: ${googleMapsUrl(lat, lng)}`,
+    `OpenStreetMap: https://www.openstreetmap.org/?mlat=${lat.toFixed(6)}&mlon=${lng.toFixed(6)}#map=19/${lat.toFixed(6)}/${lng.toFixed(6)}`,
+    `Taken: ${formatLocalTime(d.takenAt)}`,
+    note ? `Note: ${note}` : null,
+    '',
+    'A photo is attached. If you are not responsible for this road, I would be grateful if you could forward this report. Thank you.',
+    '',
+    name ? `Kind regards\n${name}` : 'Kind regards',
+    '',
+    `Sent with ${APP_NAME}, an app by ${AUTHOR}.`,
+  ]
+    .filter((l) => l !== null)
+    .join('\n');
+}
+
+/** Plain-text report: German and English in German-speaking countries, English elsewhere. */
 export function buildBody(d: ReportDraft): string {
+  if (!GERMAN_SPEAKING.has((d.facts.countryCode ?? 'ch').toLowerCase())) return englishBody(d);
   const { lat, lng } = d.facts;
   const type = DAMAGE_TYPES.find((t) => t.id === d.damage)!;
   const when = formatLocalTime(d.takenAt);

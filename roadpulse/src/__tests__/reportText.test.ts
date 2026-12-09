@@ -34,3 +34,15 @@ describe('scoreLabels', () => {
     expect(scoreLabels([{ text: 'Road', confidence: 0.8 }, { text: 'Traffic light', confidence: 0.85 }]).suggested).toBe('sign');
   });
 });
+
+describe('report text abroad', () => {
+  const facts = { lat: 51.5072, lng: -0.1276, countryCode: 'gb', municipality: 'London', road: 'Whitehall' };
+  const draft = { facts, resolved: decideAuthority(facts), damage: 'pothole' as const, note: '', takenAt: new Date(2026, 11, 9, 10, 27), positionSource: 'photo' as const };
+  it('is English only outside German-speaking countries', () => {
+    expect(buildSubject(draft)).toBe('Road damage report: Pothole – Whitehall, London');
+    const b = buildBody(draft);
+    expect(b).toContain('I would like to report road damage: Pothole.');
+    expect(b).not.toContain('Guten Tag');
+    expect(b).toContain('openstreetmap.org/?mlat=51.507200');
+  });
+});

@@ -11,8 +11,17 @@ import { DAMAGE_TYPES, DamageType, recognise, Recognition } from './services/rec
 import { decideAuthority, LocationFacts, ReportChannel, RoadOwner } from './services/resolveAuthority';
 import { placeLabel, ReportDraft } from './services/reportText';
 import { openInGoogleMaps, openSearch, openWebForm, sendEmail } from './services/send';
+import { finderAvailable, findAuthorityOnline } from './services/finder';
 
 type Stage = 'home' | 'working' | 'review' | 'done';
+
+const CHANNEL_ICONS: Record<ReportChannel['kind'], string> = {
+  webform: '🌐',
+  email: '✉️',
+  platform: '📮',
+  website: '🏛️',
+  search: '🔎',
+};
 
 const OWNER_LABELS: Record<Exclude<RoadOwner, 'unknown'>, string> = {
   national: 'National road',
@@ -34,6 +43,7 @@ export default function ReportFlow() {
   const [emailTo, setEmailTo] = useState('');
   const [busy, setBusy] = useState(false);
   const [doneMessage, setDoneMessage] = useState('');
+  const [searching, setSearching] = useState(false);
 
   const resolved = facts ? decideAuthority(facts) : null;
 
@@ -42,8 +52,27 @@ export default function ReportFlow() {
     const f = await gatherLocationFacts(lat, lng);
     const withOverride = { ...f, ownerOverride: override };
     setFacts(withOverride);
-    setEmailTo(decideAuthority(withOverride).authority.email ?? '');
+    if (finderAvailable() && !decideAuthority(withOverride).verified) {
+      // Not in the checked directory: look the authority up online in the background.
+      searchOnline(withOverride);
+    }
   }, []);
+
+  async function searchOnline(base: LocationFacts & { warnings: string[] }) {
+    setSearching(true);
+    try {
+      const online = await findAuthorityOnline(base);
+      setFacts((cur) => (cur && cur.lat === base.lat && cur.lng === base.lng ? { ...cur, online, ownerOverride: undefined } : cur));
+    } catch (e) {
+      setFacts((cur) =>
+        cur && cur.lat === base.lat && cur.lng === base.lng
+          ? { ...cur, warnings: [...cur.warnings, `Online search failed: ${e instanceof Error ? e.message : String(e)}`] }
+          : cur,
+      );
+    } finally {
+      setSearching(false);
+    }
+  }
 
   const start = useCallback(
     async (source: 'camera' | 'library') => {
@@ -91,7 +120,7 @@ export default function ReportFlow() {
     setBusy(true);
     try {
       if (c.kind === 'email') {
-        const to = emailTo.trim() || c.target;
+        const to = c.target;
         const r = await sendEmail(d, to, photo.uri);
         if (r === 'sent' || r === 'opened' || r === 'saved') {
           setDoneMessage(
@@ -104,6 +133,10 @@ export default function ReportFlow() {
       } else if (c.kind === 'webform') {
         await openWebForm(d, c.target, photo.uri);
         setDoneMessage('The official form opened at the photo spot. The report text is on your clipboard and the photo is in your gallery, ready to attach.');
+        setStage('done');
+      } else if (c.kind === 'platform') {
+        await openWebForm(d, c.target, photo.uri);
+        setDoneMessage('The reporting platform opened at the photo spot. The report text is on your clipboard and the photo is in your gallery, ready to attach.');
         setStage('done');
       } else {
         await openSearch(c.target);
@@ -138,14 +171,16 @@ export default function ReportFlow() {
           <Card>
             <Text style={text.h2}>Spotted a pothole?</Text>
             <Text style={text.body}>
-              Snap it. RoadPulse reads where you are, works out whether the road belongs to the city, the canton or the
-              Federal Roads Office, and gets your report to them by email or their own online form.
+              Snap it, anywhere in the world. RoadPulse reads where you are, works out who maintains that road (town,
+              region or national roads agency), finds their official reporting channel online, and gets your report to
+              them by email or their own form.
             </Text>
           </Card>
           <Button testID="snap" title="📸  Snap road damage" onPress={() => start('camera')} />
           <Button title="Choose a photo with location" variant="secondary" onPress={() => start('library')} />
           <Text style={[text.muted, { marginTop: 18 }]}>
-            Passengers only. Never use your phone while driving. For danger on the road call the police on 117.
+            Passengers only. Never use your phone while driving. For immediate danger call the local emergency number
+            (112 in Europe, 117 police in Switzerland).
           </Text>
         </>
       )}
@@ -221,36 +256,53 @@ export default function ReportFlow() {
                   label={OWNER_LABELS[o]}
                   selected={resolved.owner === o}
                   onPress={() => {
-                    const next = { ...facts, ownerOverride: o };
-                    setFacts(next);
-                    setEmailTo(decideAuthority(next).authority.email ?? '');
+                    setFacts({ ...facts, ownerOverride: o });
                   }}
                 />
               ))}
             </View>
-            {resolved.channels.some((c) => c.kind === 'email') || resolved.owner === 'municipal' ? (
+            {resolved.sources.length > 0 && (
+              <Text style={[text.muted, { marginTop: 8 }]}>
+                Sources:{' '}
+                {resolved.sources.map((u, i) => (
+                  <Text key={u} style={{ textDecorationLine: 'underline' }} onPress={() => openSearch(u)}>
+                    {i > 0 ? ', ' : ''}
+                    {u.replace(/^https:\/\/(www\.)?/, '').split('/')[0]}
+                  </Text>
+                ))}
+              </Text>
+            )}
+            {!resolved.verified && finderAvailable() && (
+              <Button
+                title={searching ? 'Searching the web for the authority…' : facts.online ? '🔁  Search online again' : '🌍  Find the authority online'}
+                variant="secondary"
+                busy={searching}
+                onPress={() => searchOnline({ ...facts, online: undefined })}
+              />
+            )}
+            {!resolved.verified && (
               <TextInput
                 style={styles.input}
-                placeholder="Authority email (find it with the search below)"
+                placeholder="Found another email? Type it here"
                 placeholderTextColor={colors.muted}
                 value={emailTo}
                 onChangeText={setEmailTo}
                 autoCapitalize="none"
                 keyboardType="email-address"
               />
-            ) : null}
+            )}
           </Card>
 
           {resolved.channels.map((c) => (
             <Button
               key={c.kind + c.target}
-              title={c.kind === 'email' ? '✉️  Send report by email' : c.kind === 'webform' ? '🌐  Report on the official form' : '🔎  Search online for the contact'}
+              title={`${CHANNEL_ICONS[c.kind]}  ${c.label}`}
               variant={c === resolved.channels[0] ? 'primary' : 'secondary'}
               busy={busy && c === resolved.channels[0]}
               onPress={() => runChannel(c)}
             />
           ))}
-          {!resolved.channels.some((c) => c.kind === 'email') && emailTo.includes('@') && (
+          {/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTo.trim()) && (
             <Button
               title={`✉️  Email ${emailTo.trim()}`}
               variant="secondary"

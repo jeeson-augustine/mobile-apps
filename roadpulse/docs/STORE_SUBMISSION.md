@@ -11,6 +11,7 @@ so only you can do it. Steps in order; figures checked December 2026.
 | [Google Play Console](https://play.google.com/console/signup) | USD 25 once | Personal account needs government ID verification. **New personal accounts must run a closed test with at least 12 testers for 14 days** before production. |
 | [Expo / EAS](https://expo.dev/signup) | Free tier is enough | Builds and signs the apps in the cloud, so you need no Mac for iOS. |
 | [Google Cloud](https://console.cloud.google.com/) | Free within quota | Only for the Android in-app map key (Maps SDK for Android). |
+| [Claude Console](https://platform.claude.com/) + [Cloudflare](https://dash.cloudflare.com/sign-up) | Pay per use (a few cents per lookup); Cloudflare free plan | For the worldwide online authority search (`finder/`). |
 
 ## 2. Before the first build
 
@@ -25,7 +26,10 @@ so only you can do it. Steps in order; figures checked December 2026.
    ```bash
    npx eas-cli@latest env:create --name GOOGLE_MAPS_ANDROID_API_KEY --value <key> --environment production --visibility sensitive
    ```
-4. **Privacy policy URL.** Both stores need one. Publish `docs/PRIVACY.md`, e.g. as a GitHub Pages
+4. **Online authority search (recommended for worldwide use).** Deploy `finder/` and set
+   `EXPO_PUBLIC_FINDER_URL` / `EXPO_PUBLIC_FINDER_TOKEN` as EAS environment variables
+   (steps in [finder/README.md](../finder/README.md)). Needs a Claude API account with billing.
+5. **Privacy policy URL.** Both stores need one. Publish `docs/PRIVACY.md`, e.g. as a GitHub Pages
    page or a public gist, and keep the URL.
 
 ## 3. Build (from `roadpulse/`)
@@ -68,21 +72,23 @@ EAS asks to create the iOS certificates and the Android upload key. Answer **yes
 
 ## Store text (draft)
 
-**Short description:** Snap a pothole. RoadPulse finds who fixes it and sends your report.
+**Short description:** Snap a pothole anywhere. RoadPulse finds who fixes it and sends your report.
 
 **Full description:**
-> RoadPulse turns every passenger into a road inspector. Photograph a pothole, cracked asphalt or a
-> loose manhole cover, and RoadPulse reads where you are, works out whether the road belongs to
-> your city, the canton or the Federal Roads Office (ASTRA), and sends your report straight to
-> them – by email with the photo attached or through their official online form such as Zurich's
-> «Züri wie neu». You can also flag the spot on Google Maps.
+> RoadPulse turns every passenger into a road inspector, anywhere in the world. Photograph a
+> pothole, cracked asphalt or a loose manhole cover, and RoadPulse reads where you are, works out
+> who maintains that road – your town, the region or the national roads agency – finds their
+> official reporting channel online, and sends your report straight to them: by email with the
+> photo attached, through their official online form (such as Zurich's «Züri wie neu») or a
+> national platform like FixMyStreet. You can also flag the spot on Google Maps.
 >
 > • On-device photo check with Google ML Kit – your photo stays on your phone
-> • Official Swiss geodata from swisstopo to find the right authority
-> • Bilingual German/English reports with exact coordinates
+> • Finds the responsible authority worldwide, with official Swiss geodata from swisstopo
+> • Clear reports with exact coordinates and map links
 > • No account, no ads, no tracking
 >
-> Please only use RoadPulse as a passenger or when stopped. In an emergency call 117.
+> Please only use RoadPulse as a passenger or when stopped. In an emergency call your local
+> emergency number.
 >
 > Created by Jeeson Augustine, co-authored with Claude.
 

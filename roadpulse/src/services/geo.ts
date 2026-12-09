@@ -98,18 +98,83 @@ interface NominatimReverse {
   type?: string;
   name?: string;
   address?: Record<string, string>;
+  extratags?: Record<string, string>;
 }
 
-/** Street name, OSM road class and country from OpenStreetMap. */
-export async function osmRoad(lat: number, lng: number) {
-  const params = new URLSearchParams({ format: 'jsonv2', lat: String(lat), lon: String(lng), zoom: '17', addressdetails: '1' });
-  const data = await getJson<NominatimReverse>(`${NOMINATIM_REVERSE}?${params.toString()}`);
+function nominatimUrl(lat: number, lng: number, zoom: number): string {
+  const params = new URLSearchParams({
+    format: 'jsonv2',
+    lat: String(lat),
+    lon: String(lng),
+    zoom: String(zoom),
+    addressdetails: '1',
+    extratags: '1',
+    'accept-language': 'en',
+  });
+  return `${NOMINATIM_REVERSE}?${params.toString()}`;
+}
+
+/** Street, road class/number and the admin hierarchy from OpenStreetMap. Works worldwide. */
+export function parseOsmRoad(data: NominatimReverse) {
   const a = data.address ?? {};
+  const isRoad = data.category === 'highway';
   return {
-    road: a.road ?? data.name,
-    roadClass: data.category === 'highway' ? data.type : undefined,
+    road: a.road ?? (isRoad ? data.name : undefined),
+    roadClass: isRoad ? data.type : undefined,
+    roadRef: isRoad ? data.extratags?.ref : undefined,
     countryCode: a.country_code,
-    municipality: a.city ?? a.town ?? a.village ?? a.municipality,
+    country: a.country,
+    state: a.state ?? a.region ?? a.province,
+    county: a.county ?? a.state_district ?? a.district,
+    municipality: a.city ?? a.town ?? a.village ?? a.municipality ?? a.hamlet,
+  };
+}
+
+export async function osmRoad(lat: number, lng: number) {
+  return parseOsmRoad(await getJson<NominatimReverse>(nominatimUrl(lat, lng, 17)));
+}
+
+/** The municipality's own OSM object carries a Wikidata id and sometimes a website/email. */
+export async function osmMunicipality(lat: number, lng: number) {
+  const data = await getJson<NominatimReverse>(nominatimUrl(lat, lng, 10));
+  const t = data.extratags ?? {};
+  return {
+    wikidata: t.wikidata,
+    website: t.website ?? t['contact:website'],
+    email: t.email ?? t['contact:email'],
+  };
+}
+
+interface WikidataEntity {
+  entities: Record<string, { claims?: Record<string, { mainsnak?: { datavalue?: { value?: unknown } } }[]> }>;
+}
+
+/** Official website (P856), email (P968) and phone (P1329) of a place from Wikidata. */
+export function parseWikidataContacts(data: WikidataEntity, qid: string) {
+  const claims = data.entities[qid]?.claims ?? {};
+  const first = (prop: string) => {
+    const v = claims[prop]?.[0]?.mainsnak?.datavalue?.value;
+    return typeof v === 'string' ? v : undefined;
+  };
+  const email = first('P968')?.replace(/^mailto:/i, '');
+  return { website: first('P856'), email, phone: first('P1329') };
+}
+
+export async function wikidataContacts(qid: string) {
+  if (!/^Q\d+$/.test(qid)) return {};
+  const data = await getJson<WikidataEntity>(`https://www.wikidata.org/wiki/Special:EntityData/${qid}.json`);
+  return parseWikidataContacts(data, qid);
+}
+
+/** Municipality website/email from OSM, filled in from Wikidata. */
+export async function municipalityContacts(lat: number, lng: number) {
+  const osm = await osmMunicipality(lat, lng);
+  let wd: { website?: string; email?: string; phone?: string } = {};
+  if (osm.wikidata) wd = await wikidataContacts(osm.wikidata).catch(() => ({}));
+  return {
+    website: osm.website ?? wd.website,
+    email: osm.email ?? wd.email,
+    phone: wd.phone,
   };
 }
 
@@ -120,10 +185,11 @@ export async function osmRoad(lat: number, lng: number) {
 export async function gatherLocationFacts(lat: number, lng: number): Promise<LocationFacts & { warnings: string[] }> {
   const warnings: string[] = [];
   const swiss = isRoughlyInSwitzerland(lat, lng);
-  const [muni, national, osm] = await Promise.allSettled([
+  const [muni, national, osm, contacts] = await Promise.allSettled([
     swiss ? swissMunicipality(lat, lng) : Promise.resolve(null),
     swiss ? nearbyNationalRoad(lat, lng) : Promise.resolve(null),
     osmRoad(lat, lng),
+    municipalityContacts(lat, lng),
   ]);
   if (muni.status === 'rejected') warnings.push('Could not reach swisstopo for the municipality.');
   if (national.status === 'rejected') warnings.push('Could not check the national road network.');
@@ -132,16 +198,24 @@ export async function gatherLocationFacts(lat: number, lng: number): Promise<Loc
   const m = muni.status === 'fulfilled' ? muni.value : null;
   const n = national.status === 'fulfilled' ? national.value : null;
   const o = osm.status === 'fulfilled' ? osm.value : null;
+  const c = contacts.status === 'fulfilled' ? contacts.value : null;
 
   return {
     lat,
     lng,
     countryCode: o?.countryCode ?? (m ? 'ch' : undefined),
+    country: o?.country,
+    state: o?.state,
+    county: o?.county,
     canton: m?.canton,
     municipality: m?.municipality ?? o?.municipality,
     road: o?.road,
     roadClass: o?.roadClass,
+    roadRef: o?.roadRef,
     nationalRoad: n ?? undefined,
+    officialWebsite: c?.website,
+    officialEmail: c?.email,
+    officialPhone: c?.phone,
     warnings,
   };
 }

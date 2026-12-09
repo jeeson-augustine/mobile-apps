@@ -5,7 +5,7 @@
  * Add new cities or cantons here; the resolver picks them up automatically.
  */
 
-export type ChannelKind = 'email' | 'webform' | 'search';
+export type ChannelKind = 'webform' | 'email' | 'platform' | 'website' | 'search';
 
 export interface AuthorityContact {
   id: string;

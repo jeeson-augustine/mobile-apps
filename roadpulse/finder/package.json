@@ -1,0 +1,28 @@
+{
+  "name": "roadpulse-finder",
+  "version": "1.0.0",
+  "description": "Finds the road authority and its reporting channel for any location, using Claude with web search. Created by Jeeson Augustine, co-authored with Claude.",
+  "main": "src/worker.ts",
+  "scripts": {
+    "typecheck": "tsc",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "try": "npx tsx src/cli.ts"
+  },
+  "author": "Jeeson Augustine",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.172.1"
+  },
+  "private": true,
+  "contributors": [
+    "Claude (Anthropic) <noreply@anthropic.com>"
+  ],
+  "type": "module"
+}
