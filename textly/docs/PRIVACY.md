@@ -6,7 +6,7 @@ Last updated: 9 December 2026 · Textly by Jeeson Augustine (co-authored with Cl
 Cloud Vision feature with your own key.**
 
 - **Camera and photos.** Textly uses the camera only when you tap *Take photo*, and opens only the
-  image you choose in the system photo picker or paste from the clipboard.
+  image you choose in the system photo picker, paste from the clipboard, or share to Textly from another app.
 - **Text recognition** runs on your device (Apple Vision on iPhone, Google ML Kit on Android).
   Images and text are not sent anywhere.
 - **Recent scans** (the text only, last 30) are stored on your device. You can delete them in the

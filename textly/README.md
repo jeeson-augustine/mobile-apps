@@ -15,7 +15,9 @@ optional extra for hard handwriting and rare scripts.
 ## How it works
 
 1. **Get an image**: *Take photo* (system camera), *Choose image or screenshot* (system photo
-   picker, no gallery permission needed), or *Paste image* (any image on the clipboard).
+   picker, no gallery permission needed), *Paste image* (any image on the clipboard), or
+   **Share to Textly** from any app: in Google Lens, Photos, Files or a browser tap *Share* and pick
+   Textly; it opens and starts reading straight away.
 2. **Read it on the phone**:
    - **iOS: Apple Vision** (`VNRecognizeTextRequest`, accurate mode, automatic language detection),
      the same engine as Live Text in Photos. Good with printed text and neat handwriting.
@@ -27,15 +29,19 @@ optional extra for hard handwriting and rare scripts.
 3. **Edit, Copy, Share.** Lines stay lines, paragraphs get a blank line between them. The last 30
    scans are kept on the phone under *Recent* (long-press to delete; Settings › Clear).
 
-The native part is a small local Expo module in [`modules/textly-ocr`](modules/textly-ocr)
+Sharing into the app uses [`expo-share-intent`](https://github.com/achorein/expo-share-intent):
+an Android `SEND image/*` intent filter, and on iOS a small share extension ("Textly Share",
+bundle ID `ch.jeesonaugustine.textly.share-extension`) that hands the image to the app.
+
+The native part of the OCR is a small local Expo module in [`modules/textly-ocr`](modules/textly-ocr)
 (Swift for Vision, Kotlin for ML Kit). Expo autolinking picks it up; nothing to configure.
 
 ## Google Lens
 
 Google Lens has **no public API**, so an app cannot call it. Textly uses the phones' own on-device
 engines instead (on Android that is ML Kit, which comes from the same Google technology family).
-To use something from Lens: save or screenshot the image, or tap *Copy image*, then *Choose* or
-*Paste* it in Textly. (Lens itself can also copy text, but only by selecting it on screen; Textly
+To use something from Lens: tap *Share* in Lens and pick **Textly**, or copy / screenshot the image
+and *Paste* or *Choose* it in Textly. (Lens itself can also copy text, but only by selecting it on screen; Textly
 gives you the whole page as editable text.)
 
 ## Languages and handwriting: honest limits
@@ -100,7 +106,6 @@ textly/
 
 ## Not in this version (ideas)
 
-- "Share to Textly" from other apps (Google Lens, Photos) via the share sheet.
 - Automatic page edge detection and deskew (VisionKit document camera on iOS, ML Kit Document
   Scanner on Android).
 - Multi-page scans and PDF import.

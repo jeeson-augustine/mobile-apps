@@ -36,6 +36,10 @@ npx eas-cli@latest build --platform all --profile production
 ```
 
 Let EAS create and manage the iOS certificates and Android upload key (answer **yes**).
+The iOS build has two targets: the app and its share extension ("Textly Share", bundle ID
+`ch.jeesonaugustine.textly.share-extension`, App Group `group.ch.jeesonaugustine.textly`). EAS
+asks to register both and creates a provisioning profile for each; answer **yes** each time. Do
+not add `appExtensions` to `app.json` by hand; the share plugin does it.
 
 ## 4. Google Play
 
@@ -62,7 +66,8 @@ Let EAS create and manage the iOS certificates and Android upload key (answer **
 4. Review notes: *"Textly reads text from a photo or image on the device (Apple Vision) and shows
    it as editable text to copy or share. No account. Optional: users can enter their own Google
    Cloud Vision API key in Settings; it is off by default."*
-5. Submit for review.
+5. Submit for review. In TestFlight, check that Textly appears in the share sheet of Photos
+   (scroll the app row, or *More* to switch it on).
 
 ## Store text (draft)
 
@@ -77,7 +82,7 @@ Let EAS create and manage the iOS certificates and Android upload key (answer **
 > • Printed text and handwriting
 > • Many languages and scripts: Latin-alphabet languages, Chinese, Japanese, Korean, Hindi and
 >   other Devanagari languages, plus Russian, Ukrainian, Thai, Arabic and more on iPhone
-> • Paste an image from the clipboard, e.g. copied from Google Lens or a browser
+> • Share images straight from Google Lens, Photos or any app, or paste a copied image
 > • Optional Google Cloud Vision with your own key for difficult handwriting and more scripts
 >
 > Created by Jeeson Augustine, co-authored with Claude (Anthropic).

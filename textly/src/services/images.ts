@@ -35,16 +35,24 @@ export async function pasteImage(): Promise<PickedImage | null> {
 
 /** JPEG, longest side at most 2048 px, as base64: small enough for cloud OCR. */
 export async function toCloudJpeg(img: PickedImage): Promise<string> {
-  const longest = Math.max(img.width, img.height);
-  const ctx = ImageManipulator.manipulate(img.uri);
-  if (longest > 2048) {
-    if (img.width >= img.height) ctx.resize({ width: 2048 });
-    else ctx.resize({ height: 2048 });
+  let ref = await ImageManipulator.manipulate(img.uri).renderAsync();
+  const { width, height } = ref; // real size, also when the source did not report it (shared images)
+  if (Math.max(width, height) > 2048) {
+    ref = await ImageManipulator.manipulate(ref)
+      .resize(width >= height ? { width: 2048 } : { height: 2048 })
+      .renderAsync();
   }
-  const ref = await ctx.renderAsync();
   const saved = await ref.saveAsync({ format: SaveFormat.JPEG, compress: 0.85, base64: true });
   if (!saved.base64) throw new Error('Could not prepare the image for upload.');
   return saved.base64;
+}
+
+/** An image shared to Textly from another app (Google Lens, Photos, Files…). */
+export function fromShared(file: { path: string; mimeType?: string | null; width?: number | null; height?: number | null }): PickedImage | null {
+  if (!file?.path) return null;
+  if (file.mimeType && !file.mimeType.startsWith('image/')) return null;
+  const uri = file.path.includes('://') ? file.path : `file://${file.path}`;
+  return { uri, width: file.width ?? 0, height: file.height ?? 0 };
 }
 
 function toPicked(a: ImagePicker.ImagePickerAsset): PickedImage {

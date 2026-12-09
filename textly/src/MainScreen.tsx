@@ -15,12 +15,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
+import { useShareIntent } from 'expo-share-intent';
 import { Button, Card, text } from './components/ui';
 import { colors } from './components/theme';
 import { APP_NAME, CREDIT_LINE } from './config/credits';
 import { languageName } from './config/languages';
 import SettingsScreen from './SettingsScreen';
-import { chooseImage, pasteImage, takePhoto, UserMessage, type PickedImage } from './services/images';
+import { chooseImage, fromShared, pasteImage, takePhoto, UserMessage, type PickedImage } from './services/images';
 import { loadHistory, preview, saveScan, deleteScan, type Scan } from './services/history';
 import { onDeviceAvailable, recognizeInCloud, recognizeOnDevice, type OcrOutcome } from './services/ocr';
 import { DEFAULT_SETTINGS, getCloudKey, loadSettings, type Settings } from './services/settings';
@@ -43,11 +44,32 @@ export default function MainScreen() {
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    loadSettings().then(setSettings);
-    getCloudKey().then(setCloudKeyState);
-    loadHistory().then(setHistory);
+    Promise.all([loadSettings(), getCloudKey(), loadHistory()]).then(([s, key, h]) => {
+      setSettings(s);
+      setCloudKeyState(key);
+      setHistory(h);
+      setReady(true);
+    });
   }, []);
+
+  // "Share to Textly" from Google Lens, Photos, Files… (needs a native build; off in Expo Go).
+  const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntent({ disabled: !onDeviceAvailable() });
+  useEffect(() => {
+    if (!ready || !hasShareIntent) return;
+    const img = shareIntent.files?.[0] ? fromShared(shareIntent.files[0]) : null;
+    resetShareIntent();
+    if (!img) {
+      Alert.alert(APP_NAME, 'Textly can read shared images. Share a photo or screenshot to Textly.');
+      return;
+    }
+    setImage(img);
+    setValue('');
+    setMode('result');
+    read(img);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, hasShareIntent]);
 
   const goHome = useCallback(() => {
     if (mode === 'result' && scanId) {
@@ -242,7 +264,7 @@ export default function MainScreen() {
         <Button title="📋  Paste image" variant="secondary" onPress={() => start('paste')} />
 
         <Text style={[text.muted, { marginTop: 10 }]}>
-          From Google Lens: save or screenshot the image (or tap Copy image), then choose or paste it here.
+          From Google Lens, Photos or any app: tap Share and pick Textly. Or copy the image and tap Paste image.
         </Text>
 
         {history.length > 0 && (
